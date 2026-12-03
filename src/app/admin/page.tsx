@@ -91,12 +91,12 @@ export default function AdminDashboardPage() {
             {stats?.topWorkflows.map((w) => (
               <div
                 key={w.id}
-                className="flex items-center justify-between rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-sm"
               >
                 <div className="min-w-0">
                   <Link
                     href={`/workflows/${w.id}`}
-                    className="truncate font-medium text-zinc-200 hover:text-emerald-400"
+                    className="block truncate font-medium text-zinc-200 hover:text-emerald-400"
                   >
                     {w.title}
                   </Link>

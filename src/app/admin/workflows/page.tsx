@@ -48,7 +48,12 @@ export default function AdminWorkflowsPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<WorkflowRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { type: "workflow"; item: WorkflowRow }
+    | { type: "category"; item: WorkflowCategoryRow }
+    | { type: "image"; index: number }
+    | null
+  >(null);
   const [deleting, setDeleting] = useState(false);
 
   const categoryNames = useMemo(
@@ -214,10 +219,23 @@ export default function AdminWorkflowsPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
+    if (deleteTarget.type === "image") {
+      setForm((p) => ({
+        ...p,
+        images: p.images.filter((_, i) => i !== deleteTarget.index),
+      }));
+      setDeleteTarget(null);
+      return;
+    }
     setDeleting(true);
     try {
-      await adminFetch(`/api/workflows/${deleteTarget.id}`, { method: "DELETE" });
-      notify(`已删除「${deleteTarget.title}」`, "success");
+      if (deleteTarget.type === "workflow") {
+        await adminFetch(`/api/workflows/${deleteTarget.item.id}`, { method: "DELETE" });
+        notify(`已删除「${deleteTarget.item.title}」`, "success");
+      } else {
+        await adminFetch(`/api/categories/${deleteTarget.item.id}`, { method: "DELETE" });
+        notify(`已删除分类「${deleteTarget.item.name}」，原工作流已归入「其他」`, "success");
+      }
       setDeleteTarget(null);
       await loadItems();
     } catch (err) {
@@ -263,19 +281,6 @@ export default function AdminWorkflowsPage() {
       await loadItems();
     } catch (err) {
       notify(err instanceof Error ? err.message : "更新分类失败", "error");
-    } finally {
-      setCatSaving(false);
-    }
-  }
-
-  async function deleteCategory(cat: WorkflowCategoryRow) {
-    setCatSaving(true);
-    try {
-      await adminFetch(`/api/categories/${cat.id}`, { method: "DELETE" });
-      notify(`已删除分类「${cat.name}」，原工作流已归入「其他」`, "success");
-      await loadItems();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "删除分类失败", "error");
     } finally {
       setCatSaving(false);
     }
@@ -386,7 +391,7 @@ export default function AdminWorkflowsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeleteTarget(w)}
+                  onClick={() => setDeleteTarget({ type: "workflow", item: w })}
                   className="rounded-md border border-zinc-800 px-2.5 py-1 text-xs text-rose-400 hover:bg-zinc-900"
                 >
                   删除
@@ -494,12 +499,7 @@ export default function AdminWorkflowsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setForm((p) => ({
-                            ...p,
-                            images: p.images.filter((_, i) => i !== idx),
-                          }))
-                        }
+                        onClick={() => setDeleteTarget({ type: "image", index: idx })}
                         className="text-rose-400 hover:text-rose-300"
                       >
                         删除
@@ -646,7 +646,7 @@ export default function AdminWorkflowsPage() {
                         <button
                           type="button"
                           disabled={catSaving}
-                          onClick={() => deleteCategory(cat)}
+                          onClick={() => setDeleteTarget({ type: "category", item: cat })}
                           className="text-xs text-rose-400 hover:underline disabled:opacity-50"
                         >
                           删除
@@ -666,8 +666,20 @@ export default function AdminWorkflowsPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="确认删除工作流？"
-        description={`删除后无法恢复：将永久移除「${deleteTarget?.title ?? ""}」。`}
+        title={
+          deleteTarget?.type === "category"
+            ? "确认删除分类？"
+            : deleteTarget?.type === "image"
+              ? "确认删除预览图？"
+              : "确认删除工作流？"
+        }
+        description={
+          deleteTarget?.type === "category"
+            ? `将删除分类「${deleteTarget.item.name}」，原属该分类的工作流将自动归入「其他」。`
+            : deleteTarget?.type === "image"
+              ? "将从当前工作流表单中移除这张预览图（保存后生效）。"
+              : `删除后无法恢复：将永久移除「${deleteTarget?.item.title ?? ""}」。`
+        }
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
