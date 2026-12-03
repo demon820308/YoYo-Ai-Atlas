@@ -1,0 +1,308 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConfirmDialog, Drawer, useToast } from "@/components/admin/AdminUI";
+import { adminFetch } from "@/lib/admin-client";
+import type { NodeRow } from "@/lib/db";
+
+interface NodeFormState {
+  id?: string;
+  name: string;
+  version: string;
+  repo_url: string;
+  install_cmd: string;
+  tags: string;
+  description: string;
+  readme_snippet: string;
+}
+
+const EMPTY_NODE: NodeFormState = {
+  name: "",
+  version: "v1.0.0",
+  repo_url: "",
+  install_cmd: "",
+  tags: "",
+  description: "",
+  readme_snippet: "",
+};
+
+export default function AdminNodesPage() {
+  const { notify } = useToast();
+  const [items, setItems] = useState<NodeRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [form, setForm] = useState<NodeFormState>(EMPTY_NODE);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<NodeRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadItems = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await adminFetch<{ items: NodeRow[] }>("/api/nodes");
+      setItems(data.items || []);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "加载节点失败", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    loadItems();
+  }, [loadItems]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (n) =>
+        n.name.toLowerCase().includes(q) ||
+        n.description.toLowerCase().includes(q) ||
+        n.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }, [items, query]);
+
+  function openCreate() {
+    setForm(EMPTY_NODE);
+    setDrawerOpen(true);
+  }
+
+  function openEdit(n: NodeRow) {
+    setForm({
+      id: n.id,
+      name: n.name,
+      version: n.version,
+      repo_url: n.repo_url,
+      install_cmd: n.install_cmd,
+      tags: n.tags.join(", "),
+      description: n.description,
+      readme_snippet: n.readme_snippet,
+    });
+    setDrawerOpen(true);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name,
+        version: form.version,
+        repo_url: form.repo_url,
+        install_cmd: form.install_cmd,
+        tags: form.tags,
+        description: form.description,
+        readme_snippet: form.readme_snippet,
+      };
+      if (form.id) {
+        await adminFetch(`/api/nodes/${form.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        notify("节点已更新", "success");
+      } else {
+        await adminFetch("/api/nodes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        notify("节点已发布", "success");
+      }
+      setDrawerOpen(false);
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "保存失败", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await adminFetch(`/api/nodes/${deleteTarget.id}`, { method: "DELETE" });
+      notify(`已删除「${deleteTarget.name}」`, "success");
+      setDeleteTarget(null);
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "删除失败", "error");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-100">自制节点管理</h1>
+          <p className="text-xs text-zinc-400">共 {items.length} 个节点包</p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+        >
+          + 发布节点
+        </button>
+      </div>
+
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="搜索节点名称、简介或标签…"
+        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
+      />
+
+      {loading ? (
+        <div className="py-12 text-center text-sm text-zinc-500">加载中…</div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-800 py-12 text-center text-sm text-zinc-500">
+          没有匹配的节点
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {filtered.map((n) => (
+            <div
+              key={n.id}
+              className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="truncate font-medium text-zinc-100">{n.name}</span>
+                  <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-400">
+                    {n.version}
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-xs text-zinc-400">{n.description}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(n)}
+                  className="rounded-md border border-zinc-800 px-2.5 py-1 text-xs text-emerald-400 hover:bg-zinc-900"
+                >
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(n)}
+                  className="rounded-md border border-zinc-800 px-2.5 py-1 text-xs text-rose-400 hover:bg-zinc-900"
+                >
+                  删除
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Drawer
+        open={drawerOpen}
+        title={form.id ? "编辑自制节点" : "发布自制节点"}
+        onClose={() => setDrawerOpen(false)}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">节点包名称 *</label>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">版本号</label>
+              <input
+                value={form.version}
+                onChange={(e) => setForm((p) => ({ ...p, version: e.target.value }))}
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-400">GitHub / 下载地址 *</label>
+            <input
+              required
+              value={form.repo_url}
+              onChange={(e) => setForm((p) => ({ ...p, repo_url: e.target.value }))}
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-400">安装命令</label>
+            <input
+              value={form.install_cmd}
+              onChange={(e) => setForm((p) => ({ ...p, install_cmd: e.target.value }))}
+              placeholder="git clone https://..."
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-400">标签（逗号分隔）</label>
+            <input
+              value={form.tags}
+              onChange={(e) => setForm((p) => ({ ...p, tags: e.target.value }))}
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-400">功能简介</label>
+            <textarea
+              rows={2}
+              value={form.description}
+              onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs text-zinc-400">使用说明 / 依赖</label>
+            <textarea
+              rows={5}
+              value={form.readme_snippet}
+              onChange={(e) => setForm((p) => ({ ...p, readme_snippet: e.target.value }))}
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="rounded-lg border border-zinc-800 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-900"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {saving ? "保存中…" : form.id ? "保存修改" : "立即发布"}
+            </button>
+          </div>
+        </form>
+      </Drawer>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="确认删除节点？"
+        description={`将永久移除「${deleteTarget?.name ?? ""}」。`}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

@@ -24,3 +24,209 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Unified dark-studio styling for in-app synced tutorial content */
+.tutorial-prose {
+  color: #d4d4d8;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+.tutorial-prose .ch,
+.tutorial-prose section {
+  background: rgba(24, 24, 27, 0.4);
+  border: 1px solid rgba(39, 39, 42, 0.85);
+  border-radius: 0.875rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  scroll-margin-top: 5rem;
+}
+.tutorial-prose .ch-num,
+.tutorial-prose .kicker {
+  display: inline-block;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #34d399;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+.tutorial-prose h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #f4f4f5;
+  margin: 0.25rem 0 0.85rem;
+}
+.tutorial-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #e4e4e7;
+  margin: 1.25rem 0 0.5rem;
+}
+.tutorial-prose h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  margin: 1rem 0 0.4rem;
+}
+.tutorial-prose p {
+  margin: 0.65rem 0;
+}
+.tutorial-prose .lede {
+  color: #e4e4e7;
+  font-size: 0.98rem;
+}
+.tutorial-prose ul,
+.tutorial-prose ol {
+  margin: 0.6rem 0;
+  padding-left: 1.35rem;
+}
+.tutorial-prose li {
+  margin: 0.3rem 0;
+}
+.tutorial-prose strong {
+  color: #f4f4f5;
+}
+.tutorial-prose a {
+  color: #34d399;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tutorial-prose .en,
+.tutorial-prose code {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.84em;
+  background: #18181b;
+  color: #6ee7b7;
+  padding: 0.12rem 0.38rem;
+  border-radius: 0.3rem;
+  border: 1px solid #27272a;
+}
+.tutorial-prose .cb {
+  position: relative;
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 0.65rem;
+  margin: 0.9rem 0;
+  overflow: hidden;
+}
+.tutorial-prose .cb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.75rem;
+  background: #18181b;
+  border-bottom: 1px solid #27272a;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+.tutorial-prose .copybtn {
+  cursor: pointer;
+  background: #27272a;
+  color: #e4e4e7;
+  border: 1px solid #3f3f46;
+  border-radius: 0.375rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.72rem;
+}
+.tutorial-prose .copybtn:hover {
+  background: #3f3f46;
+}
+.tutorial-prose .copybtn.copied {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+.tutorial-prose pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: #e4e4e7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tutorial-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9rem 0;
+  font-size: 0.82rem;
+}
+.tutorial-prose th,
+.tutorial-prose td {
+  border: 1px solid #27272a;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+.tutorial-prose th {
+  background: #18181b;
+  color: #f4f4f5;
+  font-weight: 600;
+}
+.tutorial-prose .callout,
+.tutorial-prose .tip,
+.tutorial-prose .warn,
+.tutorial-prose .note,
+.tutorial-prose .box,
+.tutorial-prose blockquote {
+  background: rgba(24, 24, 27, 0.8);
+  border-left: 3px solid #10b981;
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  margin: 0.9rem 0;
+}
+.tutorial-prose .warn {
+  border-left-color: #f59e0b;
+}
+.tutorial-prose .bad {
+  background: rgba(127, 29, 29, 0.2);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 0.65rem 0;
+}
+.tutorial-prose .good {
+  background: rgba(6, 78, 59, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 0.65rem 0;
+}
+.tutorial-prose details {
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  margin: 0.75rem 0;
+}
+.tutorial-prose summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #34d399;
+}
+.tutorial-prose .flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.tutorial-prose .flow .step {
+  flex: 1 1 180px;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 0.65rem;
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+.tutorial-prose .flow .step b {
+  display: block;
+  color: #34d399;
+  margin-bottom: 0.25rem;
+}
+.tutorial-prose .flow .arr {
+  color: #71717a;
+  font-weight: 700;
+}
