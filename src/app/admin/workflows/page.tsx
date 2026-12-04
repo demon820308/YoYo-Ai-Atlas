@@ -286,12 +286,30 @@ export default function AdminWorkflowsPage() {
     }
   }
 
+  const pinnedCount = useMemo(() => items.filter((w) => w.pinned_at).length, [items]);
+
+  async function togglePin(w: WorkflowRow) {
+    try {
+      await adminFetch(`/api/workflows/${w.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: !w.pinned_at }),
+      });
+      notify(w.pinned_at ? "已取消置顶" : "已置顶为推荐", "success");
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "操作失败", "error");
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">工作流管理</h1>
-          <p className="text-xs text-zinc-400">共 {items.length} 个工作流，支持 JSON 预解析与 R2 图床</p>
+          <p className="text-xs text-zinc-400">
+            共 {items.length} 个工作流 · 已置顶 {pinnedCount} / 3
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -360,6 +378,11 @@ export default function AdminWorkflowsPage() {
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
+                    {w.pinned_at && (
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                        推荐
+                      </span>
+                    )}
                     <span className="truncate font-medium text-zinc-100">{w.title}</span>
                     <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
                       {w.category}
@@ -375,6 +398,17 @@ export default function AdminWorkflowsPage() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => togglePin(w)}
+                  className={`rounded-md border px-2.5 py-1 text-xs hover:bg-zinc-900 ${
+                    w.pinned_at
+                      ? "border-amber-500/40 text-amber-400"
+                      : "border-zinc-800 text-zinc-300"
+                  }`}
+                >
+                  {w.pinned_at ? "取消置顶" : "置顶"}
+                </button>
                 <Link
                   href={`/workflows/${w.id}`}
                   target="_blank"

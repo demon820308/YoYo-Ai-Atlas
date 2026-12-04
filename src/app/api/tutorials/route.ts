@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapTutorialRow } from "@/lib/db";
+import { getDb, mapTutorialRow, PINNED_ORDER_SQL } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const db = await getDb();
   const { results } = await db
     .prepare(
-      "SELECT id, slug, tag, title, slogan, subtitle, highlights, body_html, url, created_at FROM tutorials ORDER BY created_at DESC"
+      `SELECT id, slug, tag, title, slogan, subtitle, highlights, body_html, url, pinned_at, created_at FROM tutorials ${PINNED_ORDER_SQL}`
     )
     .all<Record<string, unknown>>();
 
@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
       highlights: m.highlights,
       body_html: m.body_html,
       url: m.url,
+      pinned_at: m.pinned_at,
       origin: m.slug ? ("local" as const) : ("custom" as const),
     };
   });

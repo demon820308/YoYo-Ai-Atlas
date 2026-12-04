@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  { href: "/", label: "概览" },
+  { href: "/", label: "首页" },
   { href: "/workflows", label: "工作流" },
   { href: "/nodes", label: "自制节点" },
   { href: "/skills", label: "自制 Skill" },

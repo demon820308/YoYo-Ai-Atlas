@@ -6,6 +6,7 @@ export interface TutorialItem {
   slogan: string;
   highlights: string[];
   url: string;
+  pinned_at?: string | null;
   origin: "cloudflare" | "custom";
 }
 

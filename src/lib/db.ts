@@ -119,6 +119,39 @@ async function ensureSeeded(db: D1Database): Promise<void> {
   }
 }
 
+export const MAX_PINNED_PER_SECTION = 3;
+export const PINNED_ORDER_SQL =
+  "ORDER BY pinned_at IS NULL ASC, pinned_at DESC, created_at DESC";
+
+export type PinnableTable = "workflows" | "nodes" | "skills" | "tutorials";
+
+export async function resolvePinnedUpdate(
+  db: D1Database,
+  table: PinnableTable,
+  currentPinnedAt: string | null,
+  requestedPinned: unknown
+): Promise<{ ok: true; pinned_at: string | null } | { ok: false; error: string }> {
+  if (typeof requestedPinned !== "boolean") {
+    return { ok: true, pinned_at: currentPinnedAt };
+  }
+  if (!requestedPinned) {
+    return { ok: true, pinned_at: null };
+  }
+  if (currentPinnedAt) {
+    return { ok: true, pinned_at: currentPinnedAt };
+  }
+  const row = await db
+    .prepare(`SELECT COUNT(*) as c FROM ${table} WHERE pinned_at IS NOT NULL`)
+    .first<{ c: number }>();
+  if ((row?.c ?? 0) >= MAX_PINNED_PER_SECTION) {
+    return {
+      ok: false,
+      error: `最多只能置顶 ${MAX_PINNED_PER_SECTION} 条内容，请先取消其他置顶`,
+    };
+  }
+  return { ok: true, pinned_at: new Date().toISOString() };
+}
+
 export interface WorkflowRow {
   id: string;
   title: string;
@@ -131,6 +164,7 @@ export interface WorkflowRow {
   node_count: number;
   required_nodes: string[];
   downloads: number;
+  pinned_at: string | null;
   created_at: string;
 }
 
@@ -143,6 +177,7 @@ export interface NodeRow {
   version: string;
   tags: string[];
   readme_snippet: string;
+  pinned_at: string | null;
   created_at: string;
 }
 
@@ -155,6 +190,7 @@ export interface SkillRow {
   version: string;
   tags: string[];
   readme_snippet: string;
+  pinned_at: string | null;
   created_at: string;
 }
 
@@ -216,6 +252,7 @@ export function mapWorkflowRow(row: Record<string, unknown>): WorkflowRow {
     node_count: Number(row.node_count),
     required_nodes: parseJsonArray(row.required_nodes),
     downloads: Number(row.downloads),
+    pinned_at: row.pinned_at ? String(row.pinned_at) : null,
     created_at: String(row.created_at),
   };
 }
@@ -230,6 +267,7 @@ export function mapNodeRow(row: Record<string, unknown>): NodeRow {
     version: String(row.version),
     tags: parseJsonArray(row.tags),
     readme_snippet: String(row.readme_snippet),
+    pinned_at: row.pinned_at ? String(row.pinned_at) : null,
     created_at: String(row.created_at),
   };
 }
@@ -269,6 +307,7 @@ export interface CustomTutorialRow {
   toc: TutorialTocEntry[];
   body_html: string;
   url: string;
+  pinned_at: string | null;
   created_at: string;
 }
 
@@ -293,6 +332,7 @@ export function mapTutorialRow(row: Record<string, unknown>): CustomTutorialRow 
     toc,
     body_html: String(row.body_html || ""),
     url: String(row.url),
+    pinned_at: row.pinned_at ? String(row.pinned_at) : null,
     created_at: String(row.created_at),
   };
 }

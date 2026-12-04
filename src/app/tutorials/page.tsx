@@ -49,11 +49,22 @@ export default function TutorialsPage() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-5 transition hover:border-zinc-700"
+              className={`flex flex-col justify-between rounded-xl border p-5 transition hover:border-zinc-700 ${
+                item.pinned_at
+                  ? "border-amber-500/40 bg-zinc-900/50"
+                  : "border-zinc-800/80 bg-zinc-900/30"
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-emerald-400">{item.tag}</span>
+                  <div className="flex items-center gap-2">
+                    {item.pinned_at && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                        推荐
+                      </span>
+                    )}
+                    <span className="font-mono text-xs text-emerald-400">{item.tag}</span>
+                  </div>
                   <span className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-400">
                     {item.slug ? "站内课程" : "扩展分享"}
                   </span>

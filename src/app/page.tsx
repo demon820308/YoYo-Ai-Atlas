@@ -52,16 +52,16 @@ export default function HomePage() {
               浏览工作流
             </Link>
             <Link
-              href="/nodes"
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500"
-            >
-              查看自制节点
-            </Link>
-            <Link
               href="/skills"
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500"
             >
               查看自制 Skill
+            </Link>
+            <Link
+              href="/nodes"
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500"
+            >
+              查看自制节点
             </Link>
             <Link
               href="/tutorials"
@@ -98,7 +98,14 @@ export default function HomePage() {
                   className="block rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4 transition hover:border-zinc-700 hover:bg-zinc-900/60"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-medium text-zinc-100">{wf.title}</h3>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {wf.pinned_at && (
+                        <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                          推荐
+                        </span>
+                      )}
+                      <h3 className="truncate font-medium text-zinc-100">{wf.title}</h3>
+                    </div>
                     <span className="shrink-0 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
                       {wf.category}
                     </span>
@@ -119,36 +126,43 @@ export default function HomePage() {
 
           <section className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-medium text-zinc-100">自制节点</h2>
-              <Link href="/nodes" className="text-xs text-emerald-400 hover:underline">
+              <h2 className="text-lg font-medium text-zinc-100">自制 Skill</h2>
+              <Link href="/skills" className="text-xs text-emerald-400 hover:underline">
                 全部 →
               </Link>
             </div>
             <div className="space-y-3">
-              {nodes.map((n) => (
+              {skills.map((s) => (
                 <div
-                  key={n.id}
+                  key={s.id}
                   className="rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-medium text-zinc-100">{n.name}</h3>
-                    <span className="font-mono text-xs text-emerald-400">{n.version}</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {s.pinned_at && (
+                        <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                          推荐
+                        </span>
+                      )}
+                      <h3 className="truncate font-medium text-zinc-100">{s.name}</h3>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs text-emerald-400">{s.version}</span>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">{n.description}</p>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">{s.description}</p>
                   <div className="mt-3 flex items-center gap-3 text-xs">
                     <a
-                      href={n.repo_url}
+                      href={s.repo_url}
                       target="_blank"
                       rel="noreferrer"
                       className="text-zinc-300 underline decoration-zinc-700 hover:text-emerald-400"
                     >
-                      仓库地址 ↗
+                      GitHub 仓库 ↗
                     </a>
                   </div>
                 </div>
               ))}
-              {nodes.length === 0 && (
-                <p className="text-sm text-zinc-500">暂无自制节点，前往管理后台发布。</p>
+              {skills.length === 0 && (
+                <p className="text-sm text-zinc-500">暂无自制 Skill，前往管理后台发布。</p>
               )}
             </div>
           </section>
@@ -157,35 +171,42 @@ export default function HomePage() {
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium text-zinc-100">自制 Skill</h2>
-          <Link href="/skills" className="text-xs text-emerald-400 hover:underline">
+          <h2 className="text-lg font-medium text-zinc-100">自制节点</h2>
+          <Link href="/nodes" className="text-xs text-emerald-400 hover:underline">
             全部 →
           </Link>
         </div>
-        {skills.length === 0 ? (
-          <p className="text-sm text-zinc-500">暂无自制 Skill，前往管理后台发布。</p>
+        {nodes.length === 0 ? (
+          <p className="text-sm text-zinc-500">暂无自制节点，前往管理后台发布。</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {skills.map((s) => (
+            {nodes.map((n) => (
               <div
-                key={s.id}
+                key={n.id}
                 className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="truncate text-sm font-medium text-zinc-100">{s.name}</h3>
-                    <span className="shrink-0 font-mono text-xs text-emerald-400">{s.version}</span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {n.pinned_at && (
+                        <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                          推荐
+                        </span>
+                      )}
+                      <h3 className="truncate text-sm font-medium text-zinc-100">{n.name}</h3>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs text-emerald-400">{n.version}</span>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">{s.description}</p>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">{n.description}</p>
                 </div>
                 <div className="mt-3 text-xs">
                   <a
-                    href={s.repo_url}
+                    href={n.repo_url}
                     target="_blank"
                     rel="noreferrer"
                     className="text-zinc-300 underline decoration-zinc-700 hover:text-emerald-400"
                   >
-                    GitHub 仓库 ↗
+                    仓库地址 ↗
                   </a>
                 </div>
               </div>
@@ -210,7 +231,14 @@ export default function HomePage() {
                 className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4 transition hover:border-zinc-700 hover:bg-zinc-900/60"
               >
                 <div>
-                  <span className="font-mono text-[11px] text-emerald-400">{tut.tag}</span>
+                  <div className="flex items-center gap-1.5">
+                    {tut.pinned_at && (
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                        推荐
+                      </span>
+                    )}
+                    <span className="truncate font-mono text-[11px] text-emerald-400">{tut.tag}</span>
+                  </div>
                   <h3 className="mt-1.5 text-sm font-medium text-zinc-100">{tut.title}</h3>
                   <p className="mt-1 line-clamp-2 text-xs text-zinc-400">{tut.slogan}</p>
                 </div>
@@ -225,7 +253,14 @@ export default function HomePage() {
                 className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4 transition hover:border-zinc-700 hover:bg-zinc-900/60"
               >
                 <div>
-                  <span className="font-mono text-[11px] text-emerald-400">{tut.tag}</span>
+                  <div className="flex items-center gap-1.5">
+                    {tut.pinned_at && (
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                        推荐
+                      </span>
+                    )}
+                    <span className="truncate font-mono text-[11px] text-emerald-400">{tut.tag}</span>
+                  </div>
                   <h3 className="mt-1.5 text-sm font-medium text-zinc-100">{tut.title}</h3>
                   <p className="mt-1 line-clamp-2 text-xs text-zinc-400">{tut.slogan}</p>
                 </div>

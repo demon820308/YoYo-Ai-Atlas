@@ -163,13 +163,29 @@ export default function AdminNodesPage() {
     }
   }
 
+  const pinnedCount = useMemo(() => items.filter((n) => n.pinned_at).length, [items]);
+
+  async function togglePin(n: NodeRow) {
+    try {
+      await adminFetch(`/api/nodes/${n.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: !n.pinned_at }),
+      });
+      notify(n.pinned_at ? "已取消置顶" : "已置顶为推荐", "success");
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "操作失败", "error");
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">自制节点管理</h1>
           <p className="text-xs text-zinc-400">
-            共 {items.length} 个节点包 · 自动同步 Comfy Registry（1 小时冷却，保留自定义修改）
+            共 {items.length} 个节点包 · 已置顶 {pinnedCount} / 3 · 自动同步 Comfy Registry
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,6 +229,11 @@ export default function AdminNodesPage() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
+                  {n.pinned_at && (
+                    <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                      推荐
+                    </span>
+                  )}
                   <span className="truncate font-medium text-zinc-100">{n.name}</span>
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-400">
                     {n.version}
@@ -221,6 +242,17 @@ export default function AdminNodesPage() {
                 <p className="mt-1 truncate text-xs text-zinc-400">{n.description}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => togglePin(n)}
+                  className={`rounded-md border px-2.5 py-1 text-xs hover:bg-zinc-900 ${
+                    n.pinned_at
+                      ? "border-amber-500/40 text-amber-400"
+                      : "border-zinc-800 text-zinc-300"
+                  }`}
+                >
+                  {n.pinned_at ? "取消置顶" : "置顶"}
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(n)}

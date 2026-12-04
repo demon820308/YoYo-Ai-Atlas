@@ -81,7 +81,11 @@ export default function WorkflowsPage() {
           {items.map((wf) => (
             <div
               key={wf.id}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-5"
+              className={`flex flex-col justify-between rounded-xl border p-5 ${
+                wf.pinned_at
+                  ? "border-amber-500/40 bg-zinc-900/50"
+                  : "border-zinc-800/80 bg-zinc-900/30"
+              }`}
             >
               <div>
                 {wf.images && wf.images.length > 0 && (
@@ -95,12 +99,19 @@ export default function WorkflowsPage() {
                   </Link>
                 )}
                 <div className="flex items-start justify-between gap-2">
-                  <Link
-                    href={`/workflows/${wf.id}`}
-                    className="text-base font-medium text-zinc-100 hover:text-emerald-400"
-                  >
-                    {wf.title}
-                  </Link>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    {wf.pinned_at && (
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                        推荐
+                      </span>
+                    )}
+                    <Link
+                      href={`/workflows/${wf.id}`}
+                      className="text-base font-medium text-zinc-100 hover:text-emerald-400"
+                    >
+                      {wf.title}
+                    </Link>
+                  </div>
                   <span className="shrink-0 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
                     {wf.category}
                   </span>

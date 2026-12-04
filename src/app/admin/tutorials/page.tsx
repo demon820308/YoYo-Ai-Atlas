@@ -13,6 +13,7 @@ interface AdminTutorialItem {
   highlights: string[];
   body_html?: string;
   url: string;
+  pinned_at?: string | null;
   origin: "local" | "custom";
 }
 
@@ -146,12 +147,30 @@ export default function AdminTutorialsPage() {
     }
   }
 
+  const pinnedCount = useMemo(() => items.filter((t) => t.pinned_at).length, [items]);
+
+  async function togglePin(t: AdminTutorialItem) {
+    try {
+      await adminFetch(`/api/tutorials/${t.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: !t.pinned_at }),
+      });
+      notify(t.pinned_at ? "已取消置顶" : "已置顶为推荐", "success");
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "操作失败", "error");
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">教程与分享管理</h1>
-          <p className="text-xs text-zinc-400">共 {items.length} 条，支持外链分享或站内 HTML 长文</p>
+          <p className="text-xs text-zinc-400">
+            共 {items.length} 条 · 已置顶 {pinnedCount} / 3
+          </p>
         </div>
         <button
           type="button"
@@ -184,6 +203,11 @@ export default function AdminTutorialsPage() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
+                  {t.pinned_at && (
+                    <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                      推荐
+                    </span>
+                  )}
                   <span className="truncate font-medium text-zinc-100">{t.title}</span>
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
                     {t.tag}
@@ -195,6 +219,17 @@ export default function AdminTutorialsPage() {
                 <p className="mt-1 truncate text-xs text-zinc-400">{t.slogan}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => togglePin(t)}
+                  className={`rounded-md border px-2.5 py-1 text-xs hover:bg-zinc-900 ${
+                    t.pinned_at
+                      ? "border-amber-500/40 text-amber-400"
+                      : "border-zinc-800 text-zinc-300"
+                  }`}
+                >
+                  {t.pinned_at ? "取消置顶" : "置顶"}
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(t)}

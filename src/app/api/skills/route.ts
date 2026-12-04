@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapSkillRow } from "@/lib/db";
+import { getDb, mapSkillRow, PINNED_ORDER_SQL } from "@/lib/db";
 import { fetchGithubSkillMeta } from "@/lib/github-skill";
 
 export async function GET(req: NextRequest) {
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
 
   const db = await getDb();
   const { results } = await db
-    .prepare("SELECT * FROM skills ORDER BY created_at DESC")
+    .prepare(`SELECT * FROM skills ${PINNED_ORDER_SQL}`)
     .all<Record<string, unknown>>();
   let items = results.map(mapSkillRow);
 

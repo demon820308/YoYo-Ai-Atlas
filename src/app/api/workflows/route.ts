@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapWorkflowRow } from "@/lib/db";
+import { getDb, mapWorkflowRow, PINNED_ORDER_SQL } from "@/lib/db";
 import { parseComfyWorkflow } from "@/lib/workflow-parser";
 
 export async function GET(req: NextRequest) {
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
 
   const db = await getDb();
   const { results } = await db
-    .prepare("SELECT * FROM workflows ORDER BY created_at DESC")
+    .prepare(`SELECT * FROM workflows ${PINNED_ORDER_SQL}`)
     .all<Record<string, unknown>>();
   let items = results.map(mapWorkflowRow);
 

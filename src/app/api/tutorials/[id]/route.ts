@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapTutorialRow } from "@/lib/db";
+import { getDb, mapTutorialRow, resolvePinnedUpdate } from "@/lib/db";
 
 export async function GET(
   _req: NextRequest,
@@ -80,13 +80,29 @@ export async function PATCH(
           .filter(Boolean)
       : current.highlights;
 
+  const pinRes = await resolvePinnedUpdate(db, "tutorials", current.pinned_at, body.pinned);
+  if (!pinRes.ok) {
+    return NextResponse.json({ error: pinRes.error }, { status: 400 });
+  }
+
   await db
     .prepare(
       `UPDATE tutorials
-       SET slug = ?, tag = ?, title = ?, slogan = ?, subtitle = ?, highlights = ?, body_html = ?, url = ?
+       SET slug = ?, tag = ?, title = ?, slogan = ?, subtitle = ?, highlights = ?, body_html = ?, url = ?, pinned_at = ?
        WHERE id = ?`
     )
-    .bind(slug, tag, title, slogan, slogan, JSON.stringify(highlights), bodyHtml, url, id)
+    .bind(
+      slug,
+      tag,
+      title,
+      slogan,
+      slogan,
+      JSON.stringify(highlights),
+      bodyHtml,
+      url,
+      pinRes.pinned_at,
+      id
+    )
     .run();
 
   const updated = await db

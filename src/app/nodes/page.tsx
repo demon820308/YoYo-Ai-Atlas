@@ -55,10 +55,19 @@ export default function NodesPage() {
           {items.map((node) => (
             <div
               key={node.id}
-              className="rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-5 space-y-3"
+              className={`rounded-xl border p-5 space-y-3 ${
+                node.pinned_at
+                  ? "border-amber-500/40 bg-zinc-900/50"
+                  : "border-zinc-800/80 bg-zinc-900/30"
+              }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {node.pinned_at && (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                      推荐
+                    </span>
+                  )}
                   <h2 className="text-lg font-medium text-zinc-100">{node.name}</h2>
                   <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-400">
                     {node.version}

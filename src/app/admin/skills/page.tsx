@@ -150,12 +150,30 @@ export default function AdminSkillsPage() {
     }
   }
 
+  const pinnedCount = useMemo(() => items.filter((s) => s.pinned_at).length, [items]);
+
+  async function togglePin(s: SkillRow) {
+    try {
+      await adminFetch(`/api/skills/${s.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: !s.pinned_at }),
+      });
+      notify(s.pinned_at ? "已取消置顶" : "已置顶为推荐", "success");
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "操作失败", "error");
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">自制 Skill 管理</h1>
-          <p className="text-xs text-zinc-400">共 {items.length} 个 Skill</p>
+          <p className="text-xs text-zinc-400">
+            共 {items.length} 个 Skill · 已置顶 {pinnedCount} / 3
+          </p>
         </div>
         <button
           type="button"
@@ -188,6 +206,11 @@ export default function AdminSkillsPage() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
+                  {s.pinned_at && (
+                    <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/30">
+                      推荐
+                    </span>
+                  )}
                   <span className="truncate font-medium text-zinc-100">{s.name}</span>
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-400">
                     {s.version}
@@ -196,6 +219,17 @@ export default function AdminSkillsPage() {
                 <p className="mt-1 truncate text-xs text-zinc-400">{s.description}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => togglePin(s)}
+                  className={`rounded-md border px-2.5 py-1 text-xs hover:bg-zinc-900 ${
+                    s.pinned_at
+                      ? "border-amber-500/40 text-amber-400"
+                      : "border-zinc-800 text-zinc-300"
+                  }`}
+                >
+                  {s.pinned_at ? "取消置顶" : "置顶"}
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(s)}

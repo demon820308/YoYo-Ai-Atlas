@@ -2,7 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
 import { isRegistrySyncDue, syncComfyRegistryNodes } from "@/lib/comfy-registry";
-import { getDb, mapNodeRow } from "@/lib/db";
+import { getDb, mapNodeRow, PINNED_ORDER_SQL } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -10,14 +10,14 @@ export async function GET(req: NextRequest) {
 
   const db = await getDb();
   let { results } = await db
-    .prepare("SELECT * FROM nodes ORDER BY created_at DESC")
+    .prepare(`SELECT * FROM nodes ${PINNED_ORDER_SQL}`)
     .all<Record<string, unknown>>();
 
   if (await isRegistrySyncDue(db)) {
     if (results.length === 0) {
       await syncComfyRegistryNodes(db);
       const refreshed = await db
-        .prepare("SELECT * FROM nodes ORDER BY created_at DESC")
+        .prepare(`SELECT * FROM nodes ${PINNED_ORDER_SQL}`)
         .all<Record<string, unknown>>();
       results = refreshed.results;
     } else {

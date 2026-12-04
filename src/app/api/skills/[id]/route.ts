@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapSkillRow } from "@/lib/db";
+import { getDb, mapSkillRow, resolvePinnedUpdate } from "@/lib/db";
 
 export async function GET(
   _req: NextRequest,
@@ -65,10 +65,15 @@ export async function PATCH(
           .filter(Boolean)
       : current.tags;
 
+  const pinRes = await resolvePinnedUpdate(db, "skills", current.pinned_at, body.pinned);
+  if (!pinRes.ok) {
+    return NextResponse.json({ error: pinRes.error }, { status: 400 });
+  }
+
   await db
     .prepare(
       `UPDATE skills
-       SET name = ?, version = ?, repo_url = ?, install_cmd = ?, description = ?, readme_snippet = ?, tags = ?
+       SET name = ?, version = ?, repo_url = ?, install_cmd = ?, description = ?, readme_snippet = ?, tags = ?, pinned_at = ?
        WHERE id = ?`
     )
     .bind(
@@ -79,6 +84,7 @@ export async function PATCH(
       description,
       readme_snippet,
       JSON.stringify(tags),
+      pinRes.pinned_at,
       id
     )
     .run();

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
-import { getDb, mapWorkflowRow } from "@/lib/db";
+import { getDb, mapWorkflowRow, resolvePinnedUpdate } from "@/lib/db";
 import { parseComfyWorkflow } from "@/lib/workflow-parser";
 
 export async function GET(
@@ -86,11 +86,16 @@ export async function PATCH(
     }
   }
 
+  const pinRes = await resolvePinnedUpdate(db, "workflows", current.pinned_at, body.pinned);
+  if (!pinRes.ok) {
+    return NextResponse.json({ error: pinRes.error }, { status: 400 });
+  }
+
   await db
     .prepare(
       `UPDATE workflows
        SET title = ?, category = ?, tags = ?, description = ?, principle = ?, images = ?,
-           workflow_json = ?, node_count = ?, required_nodes = ?
+           workflow_json = ?, node_count = ?, required_nodes = ?, pinned_at = ?
        WHERE id = ?`
     )
     .bind(
@@ -103,6 +108,7 @@ export async function PATCH(
       workflowJson,
       nodeCount,
       JSON.stringify(requiredNodes),
+      pinRes.pinned_at,
       id
     )
     .run();
