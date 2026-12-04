@@ -57,29 +57,6 @@ async function ensureSeeded(db: D1Database): Promise<void> {
         .run();
     }
 
-    const nodeCount = await db
-      .prepare("SELECT COUNT(*) as c FROM nodes")
-      .first<{ c: number }>();
-    if ((nodeCount?.c ?? 0) === 0) {
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO nodes (id, name, description, repo_url, install_cmd, version, tags, readme_snippet, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .bind(
-          "node-example-pack",
-          "ComfyUI-Example-Utils",
-          "示例自制节点包：提供常用图像批处理、尺寸对齐与提示词拼接节点。",
-          "https://github.com/comfyanonymous/ComfyUI",
-          "git clone https://github.com/comfyanonymous/ComfyUI custom_nodes/ComfyUI-Example-Utils",
-          "v1.0.0",
-          JSON.stringify(["工具", "批处理", "示例"]),
-          "将仓库克隆到 ComfyUI/custom_nodes/ 目录后重启 ComfyUI 即可在节点菜单的 Utils 分类中找到。",
-          new Date().toISOString()
-        )
-        .run();
-    }
-
     const tutCount = await db
       .prepare("SELECT COUNT(*) as c FROM tutorials")
       .first<{ c: number }>();
@@ -169,6 +146,18 @@ export interface NodeRow {
   created_at: string;
 }
 
+export interface SkillRow {
+  id: string;
+  name: string;
+  description: string;
+  repo_url: string;
+  install_cmd: string;
+  version: string;
+  tags: string[];
+  readme_snippet: string;
+  created_at: string;
+}
+
 export interface NewsRow {
   id: string;
   source: string;
@@ -243,6 +232,10 @@ export function mapNodeRow(row: Record<string, unknown>): NodeRow {
     readme_snippet: String(row.readme_snippet),
     created_at: String(row.created_at),
   };
+}
+
+export function mapSkillRow(row: Record<string, unknown>): SkillRow {
+  return mapNodeRow(row);
 }
 
 export function mapNewsRow(row: Record<string, unknown>): NewsRow {

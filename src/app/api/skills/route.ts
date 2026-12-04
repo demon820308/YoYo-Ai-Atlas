@@ -1,0 +1,96 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthorized } from "@/lib/auth";
+import { getDb, mapSkillRow } from "@/lib/db";
+import { fetchGithubSkillMeta } from "@/lib/github-skill";
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const q = (searchParams.get("q") || "").trim().toLowerCase();
+
+  const db = await getDb();
+  const { results } = await db
+    .prepare("SELECT * FROM skills ORDER BY created_at DESC")
+    .all<Record<string, unknown>>();
+  let items = results.map(mapSkillRow);
+
+  if (q) {
+    items = items.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }
+
+  return NextResponse.json({ items });
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await isAdminAuthorized(req))) {
+    return NextResponse.json({ error: "未登录或管理会话已过期" }, { status: 401 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "请求体必须是 JSON" }, { status: 400 });
+  }
+
+  const repo_url = String(body.repo_url || "").trim();
+  if (!repo_url) {
+    return NextResponse.json({ error: "GitHub 仓库链接不能为空" }, { status: 400 });
+  }
+
+  const inputName = String(body.name || "").trim();
+  const inputDesc = String(body.description || "").trim();
+  const inputCmd = String(body.install_cmd || "").trim();
+  const inputVersion = String(body.version || "").trim();
+  const inputReadme = String(body.readme_snippet || "").trim();
+  const inputTags = Array.isArray(body.tags)
+    ? body.tags.map((t) => String(t).trim()).filter(Boolean)
+    : String(body.tags || "")
+        .split(/[,，]/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+  const needsAutoFill =
+    !inputName || !inputDesc || !inputCmd || !inputReadme || inputTags.length === 0;
+  const auto = needsAutoFill ? await fetchGithubSkillMeta(repo_url) : null;
+
+  const name = inputName || auto?.name || "";
+  if (!name) {
+    return NextResponse.json({ error: "无法解析 Skill 名称，请检查链接或手动填写" }, { status: 400 });
+  }
+
+  const id = `skill-${crypto.randomUUID().slice(0, 8)}`;
+  const now = new Date().toISOString();
+  const db = await getDb();
+
+  await db
+    .prepare(
+      `INSERT INTO skills (id, name, description, repo_url, install_cmd, version, tags, readme_snippet, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      id,
+      name,
+      inputDesc || auto?.description || "暂无简介",
+      repo_url,
+      inputCmd || auto?.install_cmd || `git clone ${repo_url}`,
+      inputVersion || auto?.version || "v1.0.0",
+      JSON.stringify(inputTags.length > 0 ? inputTags : auto?.tags || []),
+      inputReadme || auto?.readme_snippet || "请参考 GitHub 仓库 README 安装与使用。",
+      now
+    )
+    .run();
+
+  const created = await db
+    .prepare("SELECT * FROM skills WHERE id = ?")
+    .bind(id)
+    .first<Record<string, unknown>>();
+  return NextResponse.json(
+    { item: created ? mapSkillRow(created) : null, autoFetched: auto?.fetched ?? false },
+    { status: 201 }
+  );
+}

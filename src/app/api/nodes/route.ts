@@ -1,5 +1,7 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
+import { isRegistrySyncDue, syncComfyRegistryNodes } from "@/lib/comfy-registry";
 import { getDb, mapNodeRow } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
@@ -7,9 +9,23 @@ export async function GET(req: NextRequest) {
   const q = (searchParams.get("q") || "").trim().toLowerCase();
 
   const db = await getDb();
-  const { results } = await db
+  let { results } = await db
     .prepare("SELECT * FROM nodes ORDER BY created_at DESC")
     .all<Record<string, unknown>>();
+
+  if (await isRegistrySyncDue(db)) {
+    if (results.length === 0) {
+      await syncComfyRegistryNodes(db);
+      const refreshed = await db
+        .prepare("SELECT * FROM nodes ORDER BY created_at DESC")
+        .all<Record<string, unknown>>();
+      results = refreshed.results;
+    } else {
+      const { ctx } = await getCloudflareContext({ async: true });
+      ctx.waitUntil(syncComfyRegistryNodes(db));
+    }
+  }
+
   let items = results.map(mapNodeRow);
 
   if (q) {

@@ -11,6 +11,7 @@ interface StatsResponse {
     workflows: number;
     downloads: number;
     nodes: number;
+    skills: number;
     tutorials: number;
     news: number;
   };
@@ -39,6 +40,7 @@ export default function AdminDashboardPage() {
     { label: "工作流", value: stats?.counts.workflows ?? "—", href: "/admin/workflows" },
     { label: "累计下载", value: stats?.counts.downloads ?? "—", href: "/admin/workflows" },
     { label: "自制节点", value: stats?.counts.nodes ?? "—", href: "/admin/nodes" },
+    { label: "自制 Skill", value: stats?.counts.skills ?? "—", href: "/admin/skills" },
     { label: "教程 / 分享", value: stats?.counts.tutorials ?? "—", href: "/admin/tutorials" },
     { label: "社区资讯", value: stats?.counts.news ?? "—", href: "/admin/news" },
   ];
@@ -66,7 +68,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {cards.map((c) => (
           <Link
             key={c.label}

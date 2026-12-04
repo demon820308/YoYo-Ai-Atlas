@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { NewsRow, NodeRow, WorkflowRow } from "@/lib/db";
+import type { NewsRow, NodeRow, SkillRow, WorkflowRow } from "@/lib/db";
 import type { TutorialItem } from "@/lib/tutorials";
 
 export default function HomePage() {
   const [workflows, setWorkflows] = useState<WorkflowRow[]>([]);
   const [nodes, setNodes] = useState<NodeRow[]>([]);
+  const [skills, setSkills] = useState<SkillRow[]>([]);
   const [tutorials, setTutorials] = useState<TutorialItem[]>([]);
   const [news, setNews] = useState<NewsRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,12 +17,14 @@ export default function HomePage() {
     Promise.all([
       fetch("/api/workflows").then((r) => r.json() as Promise<{ items?: WorkflowRow[] }>),
       fetch("/api/nodes").then((r) => r.json() as Promise<{ items?: NodeRow[] }>),
+      fetch("/api/skills").then((r) => r.json() as Promise<{ items?: SkillRow[] }>),
       fetch("/api/tutorials").then((r) => r.json() as Promise<{ items?: TutorialItem[] }>),
       fetch("/api/news").then((r) => r.json() as Promise<{ items?: NewsRow[] }>),
     ])
-      .then(([wfData, nodeData, tutData, newsData]) => {
+      .then(([wfData, nodeData, skillData, tutData, newsData]) => {
         setWorkflows((wfData.items || []).slice(0, 4));
         setNodes((nodeData.items || []).slice(0, 4));
+        setSkills((skillData.items || []).slice(0, 4));
         setTutorials((tutData.items || []).slice(0, 4));
         setNews((newsData.items || []).slice(0, 6));
       })
@@ -53,6 +56,12 @@ export default function HomePage() {
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500"
             >
               查看自制节点
+            </Link>
+            <Link
+              href="/skills"
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500"
+            >
+              查看自制 Skill
             </Link>
             <Link
               href="/tutorials"
@@ -145,6 +154,45 @@ export default function HomePage() {
           </section>
         </div>
       )}
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-medium text-zinc-100">自制 Skill</h2>
+          <Link href="/skills" className="text-xs text-emerald-400 hover:underline">
+            全部 →
+          </Link>
+        </div>
+        {skills.length === 0 ? (
+          <p className="text-sm text-zinc-500">暂无自制 Skill，前往管理后台发布。</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {skills.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="truncate text-sm font-medium text-zinc-100">{s.name}</h3>
+                    <span className="shrink-0 font-mono text-xs text-emerald-400">{s.version}</span>
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">{s.description}</p>
+                </div>
+                <div className="mt-3 text-xs">
+                  <a
+                    href={s.repo_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-zinc-300 underline decoration-zinc-700 hover:text-emerald-400"
+                  >
+                    GitHub 仓库 ↗
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">

@@ -10,6 +10,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "概览看板", exact: true },
   { href: "/admin/workflows", label: "工作流管理" },
   { href: "/admin/nodes", label: "自制节点" },
+  { href: "/admin/skills", label: "自制 Skill" },
   { href: "/admin/tutorials", label: "教程 / 分享" },
   { href: "/admin/news", label: "资讯同步" },
 ];

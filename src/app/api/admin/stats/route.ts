@@ -8,18 +8,19 @@ export async function GET(req: NextRequest) {
   }
 
   const db = await getDb();
-  const [wfAgg, nodeCount, tutCount, newsCount, topWfs, syncLogs] = await Promise.all([
+  const [wfAgg, nodeCount, skillCount, tutCount, newsCount, topWfs, syncLogs] = await Promise.all([
     db
       .prepare("SELECT COUNT(*) as count, COALESCE(SUM(downloads), 0) as downloads FROM workflows")
       .first<{ count: number; downloads: number }>(),
     db.prepare("SELECT COUNT(*) as count FROM nodes").first<{ count: number }>(),
+    db.prepare("SELECT COUNT(*) as count FROM skills").first<{ count: number }>(),
     db.prepare("SELECT COUNT(*) as count FROM tutorials").first<{ count: number }>(),
     db.prepare("SELECT COUNT(*) as count FROM news_items").first<{ count: number }>(),
     db
       .prepare("SELECT * FROM workflows ORDER BY downloads DESC, created_at DESC LIMIT 5")
       .all<Record<string, unknown>>(),
     db
-      .prepare("SELECT * FROM sync_logs ORDER BY created_at DESC LIMIT 10")
+      .prepare("SELECT * FROM sync_logs WHERE id != 'nodes-registry-sync' ORDER BY created_at DESC LIMIT 10")
       .all<Record<string, unknown>>(),
   ]);
 
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
       workflows: wfAgg?.count ?? 0,
       downloads: wfAgg?.downloads ?? 0,
       nodes: nodeCount?.count ?? 0,
+      skills: skillCount?.count ?? 0,
       tutorials: tutCount?.count ?? 0,
       news: newsCount?.count ?? 0,
     },

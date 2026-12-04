@@ -36,9 +36,9 @@ export default function AdminNodesPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<NodeRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const loadItems = useCallback(async () => {
-    setLoading(true);
     try {
       const data = await adminFetch<{ items: NodeRow[] }>("/api/nodes");
       setItems(data.items || []);
@@ -50,8 +50,21 @@ export default function AdminNodesPage() {
   }, [notify]);
 
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    let cancelled = false;
+    adminFetch<{ items: NodeRow[] }>("/api/nodes")
+      .then((data) => {
+        if (!cancelled) setItems(data.items || []);
+      })
+      .catch((err) => {
+        if (!cancelled) notify(err instanceof Error ? err.message : "加载节点失败", "error");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [notify]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -135,20 +148,47 @@ export default function AdminNodesPage() {
     }
   }
 
+  async function handleSyncRegistry() {
+    setSyncing(true);
+    try {
+      const res = await adminFetch<{ total: number; inserted: number }>("/api/nodes/sync", {
+        method: "POST",
+      });
+      notify(`同步完成：Registry 共 ${res.total} 个，新增 ${res.inserted} 个`, "success");
+      await loadItems();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "同步失败", "error");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">自制节点管理</h1>
-          <p className="text-xs text-zinc-400">共 {items.length} 个节点包</p>
+          <p className="text-xs text-zinc-400">
+            共 {items.length} 个节点包 · 自动同步 Comfy Registry（1 小时冷却，保留自定义修改）
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
-        >
-          + 发布节点
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSyncRegistry}
+            disabled={syncing}
+            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm text-zinc-200 hover:border-zinc-500 disabled:opacity-50"
+          >
+            {syncing ? "同步中…" : "立即同步 Comfy Registry"}
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+          >
+            + 发布节点
+          </button>
+        </div>
       </div>
 
       <input
