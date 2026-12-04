@@ -95,13 +95,13 @@ function WorkflowDetailContent() {
                 href={src}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950"
+                className="flex items-center justify-center overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={src}
                   alt={`${wf.title} 预览图 ${idx + 1}`}
-                  className="h-56 w-full object-cover transition hover:scale-[1.02]"
+                  className="h-auto max-h-[600px] w-full object-contain transition hover:scale-[1.02]"
                 />
               </a>
             ))}

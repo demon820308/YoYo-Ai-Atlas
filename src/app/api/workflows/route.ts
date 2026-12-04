@@ -100,6 +100,7 @@ export async function POST(req: NextRequest) {
 
   const created = await db
     .prepare("SELECT * FROM workflows WHERE id = ?")
+    .bind(id)
     .first<Record<string, unknown>>();
   return NextResponse.json({ item: created ? mapWorkflowRow(created) : null }, { status: 201 });
 }
