@@ -89,24 +89,9 @@ async function fetchText(url: string): Promise<string | null> {
   }
 }
 
-export async function fetchGithubSkillMeta(repoUrl: string): Promise<GithubSkillMeta> {
-  const parsed = parseGithubUrl(repoUrl);
-  if (!parsed) {
-    return {
-      name: repoUrl.split("/").filter(Boolean).pop()?.replace(/\.git$/i, "") || "untitled-skill",
-      description: "暂无简介",
-      install_cmd: `git clone ${repoUrl}`,
-      version: "v1.0.0",
-      tags: [],
-      readme_snippet: "请参考仓库 README 安装与使用。",
-      fetched: false,
-    };
-  }
-
-  const { owner, repo, subpath } = parsed;
-  const subName = subpath ? subpath.split("/").filter(Boolean).pop() : undefined;
-  let branch = parsed.branch || "main";
-  let repoDesc = "";
+async function fetchGithubRepoInfo(owner: string, repo: string, initialBranch?: string) {
+  let branch = initialBranch || "main";
+  let description = "";
   let topics: string[] = [];
   let fetched = false;
 
@@ -126,13 +111,37 @@ export async function fetchGithubSkillMeta(repoUrl: string): Promise<GithubSkill
         default_branch?: string;
       };
       fetched = true;
-      if (!parsed.branch && data.default_branch) branch = data.default_branch;
-      if (data.description) repoDesc = data.description.trim();
+      if (!initialBranch && data.default_branch) branch = data.default_branch;
+      if (data.description) description = data.description.trim();
       if (Array.isArray(data.topics)) topics = data.topics.map(String).filter(Boolean);
     }
   } catch {
     // Fallback to raw files / URL-derived defaults
   }
+
+  return { branch, description, topics, fetched };
+}
+
+export async function fetchGithubSkillMeta(repoUrl: string): Promise<GithubSkillMeta> {
+  const parsed = parseGithubUrl(repoUrl);
+  if (!parsed) {
+    return {
+      name: repoUrl.split("/").filter(Boolean).pop()?.replace(/\.git$/i, "") || "untitled-skill",
+      description: "暂无简介",
+      install_cmd: `git clone ${repoUrl}`,
+      version: "v1.0.0",
+      tags: [],
+      readme_snippet: "请参考仓库 README 安装与使用。",
+      fetched: false,
+    };
+  }
+
+  const { owner, repo, subpath } = parsed;
+  const subName = subpath ? subpath.split("/").filter(Boolean).pop() : undefined;
+  const info = await fetchGithubRepoInfo(owner, repo, parsed.branch);
+  let { branch, fetched } = info;
+  const repoDesc = info.description;
+  const topics = info.topics;
 
   // Try SKILL.md first (raw.githubusercontent.com does not count against API rate limit)
   const rawBase = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}`;
@@ -183,6 +192,60 @@ export async function fetchGithubSkillMeta(repoUrl: string): Promise<GithubSkill
     install_cmd,
     version: "v1.0.0",
     tags: topics,
+    readme_snippet: snippet || "请参考 GitHub 仓库 README 安装与使用。",
+    fetched,
+  };
+}
+
+export async function fetchGithubNodeMeta(repoUrl: string): Promise<GithubSkillMeta> {
+  const parsed = parseGithubUrl(repoUrl);
+  if (!parsed) {
+    return {
+      name: repoUrl.split("/").filter(Boolean).pop()?.replace(/\.git$/i, "") || "untitled-node",
+      description: "暂无简介",
+      install_cmd: `git clone ${repoUrl}`,
+      version: "v1.0.0",
+      tags: [],
+      readme_snippet: "请参考仓库 README 安装与使用。",
+      fetched: false,
+    };
+  }
+
+  const { owner, repo, subpath } = parsed;
+  const info = await fetchGithubRepoInfo(owner, repo, parsed.branch);
+  let { branch, fetched } = info;
+
+  const readmePath = subpath ? `${subpath}/README.md` : "README.md";
+  let readmeMd = await fetchText(
+    `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${readmePath}`
+  );
+  if (!readmeMd && !parsed.branch && branch === "main") {
+    const fromMaster = await fetchText(
+      `https://raw.githubusercontent.com/${owner}/${repo}/master/${readmePath}`
+    );
+    if (fromMaster) {
+      readmeMd = fromMaster;
+      branch = "master";
+    }
+  }
+  if (!readmeMd && subpath) {
+    readmeMd = await fetchText(
+      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/README.md`
+    );
+  }
+
+  let snippet = "";
+  if (readmeMd) {
+    fetched = true;
+    snippet = summarizeMarkdown(readmeMd);
+  }
+
+  return {
+    name: repo,
+    description: info.description || "暂无简介",
+    install_cmd: `git clone https://github.com/${owner}/${repo}.git`,
+    version: "v1.0.0",
+    tags: info.topics,
     readme_snippet: snippet || "请参考 GitHub 仓库 README 安装与使用。",
     fetched,
   };

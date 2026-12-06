@@ -18,7 +18,7 @@ interface NodeFormState {
 
 const EMPTY_NODE: NodeFormState = {
   name: "",
-  version: "v1.0.0",
+  version: "",
   repo_url: "",
   install_cmd: "",
   tags: "",
@@ -117,12 +117,15 @@ export default function AdminNodesPage() {
         });
         notify("节点已更新", "success");
       } else {
-        await adminFetch("/api/nodes", {
+        const res = await adminFetch<{ autoFetched?: boolean }>("/api/nodes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        notify("节点已发布", "success");
+        notify(
+          res.autoFetched ? "节点已发布（已从 GitHub 自动填充信息）" : "节点已发布",
+          "success"
+        );
       }
       setDrawerOpen(false);
       await loadItems();
@@ -279,74 +282,93 @@ export default function AdminNodesPage() {
         onClose={() => setDrawerOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs text-zinc-400">节点包名称 *</label>
-              <input
-                required
-                value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-zinc-400">版本号</label>
-              <input
-                value={form.version}
-                onChange={(e) => setForm((p) => ({ ...p, version: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
-              />
-            </div>
-          </div>
-
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">GitHub / 下载地址 *</label>
+            <label className="mb-1 block text-xs text-zinc-400">GitHub 仓库地址 *</label>
             <input
               required
+              type="url"
               value={form.repo_url}
               onChange={(e) => setForm((p) => ({ ...p, repo_url: e.target.value }))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              placeholder="https://github.com/你的用户名/ComfyUI-节点名"
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
             />
+            {!form.id && (
+              <p className="mt-1.5 text-xs text-zinc-500">
+                只需填 GitHub 地址即可直接发布，系统会自动读取仓库名、简介、标签、README 并生成安装命令。
+              </p>
+            )}
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs text-zinc-400">安装命令</label>
-            <input
-              value={form.install_cmd}
-              onChange={(e) => setForm((p) => ({ ...p, install_cmd: e.target.value }))}
-              placeholder="git clone https://..."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100"
-            />
-          </div>
+          <details open={Boolean(form.id)} className="rounded-lg border border-zinc-800/80 bg-zinc-950/40 p-3">
+            <summary className="cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-200">
+              {form.id ? "详细信息" : "可选：手动覆盖自动识别的字段"}
+            </summary>
 
-          <div>
-            <label className="mb-1 block text-xs text-zinc-400">标签（逗号分隔）</label>
-            <input
-              value={form.tags}
-              onChange={(e) => setForm((p) => ({ ...p, tags: e.target.value }))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
-            />
-          </div>
+            <div className="mt-3 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-zinc-400">节点包名称</label>
+                  <input
+                    value={form.name}
+                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="留空自动读取"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-zinc-400">版本号</label>
+                  <input
+                    value={form.version}
+                    onChange={(e) => setForm((p) => ({ ...p, version: e.target.value }))}
+                    placeholder="默认 v1.0.0"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs text-zinc-400">功能简介</label>
-            <textarea
-              rows={2}
-              value={form.description}
-              onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
-            />
-          </div>
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">安装命令</label>
+                <input
+                  value={form.install_cmd}
+                  onChange={(e) => setForm((p) => ({ ...p, install_cmd: e.target.value }))}
+                  placeholder="留空自动生成 git clone ..."
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100"
+                />
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs text-zinc-400">使用说明 / 依赖</label>
-            <textarea
-              rows={5}
-              value={form.readme_snippet}
-              onChange={(e) => setForm((p) => ({ ...p, readme_snippet: e.target.value }))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
-            />
-          </div>
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">标签（逗号分隔）</label>
+                <input
+                  value={form.tags}
+                  onChange={(e) => setForm((p) => ({ ...p, tags: e.target.value }))}
+                  placeholder="留空自动读取仓库 Topics"
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">功能简介</label>
+                <textarea
+                  rows={2}
+                  value={form.description}
+                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="留空自动读取仓库简介"
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">使用说明 / 依赖</label>
+                <textarea
+                  rows={5}
+                  value={form.readme_snippet}
+                  onChange={(e) => setForm((p) => ({ ...p, readme_snippet: e.target.value }))}
+                  placeholder="留空自动截取 README 正文"
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+                />
+              </div>
+            </div>
+          </details>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
@@ -361,7 +383,7 @@ export default function AdminNodesPage() {
               disabled={saving}
               className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
             >
-              {saving ? "保存中…" : form.id ? "保存修改" : "立即发布"}
+              {saving ? (form.id ? "保存中…" : "读取并发布中…") : form.id ? "保存修改" : "立即发布"}
             </button>
           </div>
         </form>

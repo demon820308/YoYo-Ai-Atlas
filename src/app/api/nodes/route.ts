@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
 import { isRegistrySyncDue, syncComfyRegistryNodes } from "@/lib/comfy-registry";
 import { getDb, mapNodeRow, PINNED_ORDER_SQL } from "@/lib/db";
+import { fetchGithubNodeMeta } from "@/lib/github-skill";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -52,21 +53,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "请求体必须是 JSON" }, { status: 400 });
   }
 
-  const name = String(body.name || "").trim();
-  const description = String(body.description || "").trim();
   const repo_url = String(body.repo_url || "").trim();
-  const install_cmd = String(body.install_cmd || "").trim();
-  const version = String(body.version || "v1.0.0").trim();
-  const readme_snippet = String(body.readme_snippet || "").trim();
-  const tagsInput = Array.isArray(body.tags)
+  if (!repo_url) {
+    return NextResponse.json({ error: "GitHub 仓库链接不能为空" }, { status: 400 });
+  }
+
+  const inputName = String(body.name || "").trim();
+  const inputDesc = String(body.description || "").trim();
+  const inputCmd = String(body.install_cmd || "").trim();
+  const inputVersion = String(body.version || "").trim();
+  const inputReadme = String(body.readme_snippet || "").trim();
+  const inputTags = Array.isArray(body.tags)
     ? body.tags.map((t) => String(t).trim()).filter(Boolean)
     : String(body.tags || "")
         .split(/[,，]/)
         .map((t) => t.trim())
         .filter(Boolean);
 
-  if (!name || !repo_url) {
-    return NextResponse.json({ error: "节点名称和仓库/下载链接不能为空" }, { status: 400 });
+  const needsAutoFill =
+    !inputName || !inputDesc || !inputCmd || !inputReadme || inputTags.length === 0;
+  const auto = needsAutoFill ? await fetchGithubNodeMeta(repo_url) : null;
+
+  const name = inputName || auto?.name || "";
+  if (!name) {
+    return NextResponse.json({ error: "无法解析节点名称，请检查链接或手动填写" }, { status: 400 });
   }
 
   const id = `node-${crypto.randomUUID().slice(0, 8)}`;
@@ -81,12 +91,12 @@ export async function POST(req: NextRequest) {
     .bind(
       id,
       name,
-      description || "暂无简介",
+      inputDesc || auto?.description || "暂无简介",
       repo_url,
-      install_cmd || `git clone ${repo_url}`,
-      version,
-      JSON.stringify(tagsInput),
-      readme_snippet || "请参考仓库 README 安装与使用。",
+      inputCmd || auto?.install_cmd || `git clone ${repo_url}`,
+      inputVersion || auto?.version || "v1.0.0",
+      JSON.stringify(inputTags.length > 0 ? inputTags : auto?.tags || []),
+      inputReadme || auto?.readme_snippet || "请参考 GitHub 仓库 README 安装与使用。",
       now
     )
     .run();
@@ -95,5 +105,8 @@ export async function POST(req: NextRequest) {
     .prepare("SELECT * FROM nodes WHERE id = ?")
     .bind(id)
     .first<Record<string, unknown>>();
-  return NextResponse.json({ item: created ? mapNodeRow(created) : null }, { status: 201 });
+  return NextResponse.json(
+    { item: created ? mapNodeRow(created) : null, autoFetched: auto?.fetched ?? false },
+    { status: 201 }
+  );
 }
