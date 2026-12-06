@@ -230,3 +230,304 @@ body {
   color: #71717a;
   font-weight: 700;
 }
+
+/* =========================================================
+   1950s Vintage Printed Catalog Theme (Default Front Theme)
+   ========================================================= */
+.font-vintage-script {
+  font-family: var(--font-vintage-script), Georgia, cursive;
+}
+.font-vintage-serif {
+  font-family: var(--font-vintage-serif), "Noto Serif SC", "Songti SC", Georgia, serif;
+}
+
+[data-vintage-active="true"] {
+  background-color: #f7f0df;
+  color: #1e4239;
+  position: relative;
+}
+
+/* Aged paper vignette, yellowed tea-stained edges, and fibrous paper grain */
+.vintage-paper-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(158, 108, 48, 0.17) 0%, transparent 40%),
+    radial-gradient(ellipse at 100% 0%, rgba(148, 98, 42, 0.16) 0%, transparent 38%),
+    radial-gradient(ellipse at 0% 100%, rgba(154, 102, 44, 0.18) 0%, transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(142, 92, 38, 0.17) 0%, transparent 40%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.10'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 0 85px rgba(128, 84, 34, 0.22),
+    inset 0 0 22px rgba(98, 62, 24, 0.14);
+  mix-blend-mode: multiply;
+}
+
+/* Swallowtail ribbon banner */
+.vintage-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #d1574e;
+  color: #fff8eb;
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    calc(100% - 9px) 50%,
+    100% 100%,
+    0% 100%,
+    9px 50%
+  );
+  transition: filter 150ms ease, transform 150ms ease;
+}
+.vintage-ribbon:hover {
+  filter: brightness(0.93);
+}
+
+.vintage-sage-surface {
+  background-color: #c3d7ca;
+  border: 1.5px solid #1e4239;
+  box-shadow:
+    inset 0 0 24px rgba(105, 68, 28, 0.08),
+    0 2px 0 rgba(30, 66, 57, 0.12);
+}
+
+.vintage-paper-card {
+  background-color: #fbf6ea;
+  border: 1.5px solid #1e4239;
+  box-shadow:
+    inset 0 0 16px rgba(139, 94, 42, 0.06),
+    0 2px 0 rgba(30, 66, 57, 0.1);
+}
+
+.vintage-starburst {
+  background-color: #1e4239;
+  color: #f6ebd4;
+  border: 2px dashed #efe3c8;
+  box-shadow: 0 0 0 2px #1e4239;
+}
+
+/* Automatic vintage skin mapping for subpages inside .vintage-scope */
+[data-vintage-active="true"] .vintage-scope {
+  color: #1e4239;
+}
+[data-vintage-active="true"] .vintage-scope h1,
+[data-vintage-active="true"] .vintage-scope h2,
+[data-vintage-active="true"] .vintage-scope h3,
+[data-vintage-active="true"] .vintage-scope h4 {
+  font-family: var(--font-vintage-serif), "Noto Serif SC", "Songti SC", Georgia, serif;
+}
+[data-vintage-active="true"] .vintage-scope .text-zinc-100,
+[data-vintage-active="true"] .vintage-scope .text-zinc-200 {
+  color: #1e4239 !important;
+}
+[data-vintage-active="true"] .vintage-scope .text-zinc-300,
+[data-vintage-active="true"] .vintage-scope .text-zinc-400 {
+  color: #395b51 !important;
+}
+[data-vintage-active="true"] .vintage-scope .text-zinc-500 {
+  color: #677768 !important;
+}
+[data-vintage-active="true"] .vintage-scope .text-emerald-400 {
+  color: #c94a41 !important;
+}
+[data-vintage-active="true"] .vintage-scope .bg-emerald-500 {
+  background-color: #d1574e !important;
+  color: #fff8eb !important;
+}
+[data-vintage-active="true"] .vintage-scope .hover\:bg-emerald-400:hover {
+  background-color: #bc4840 !important;
+}
+[data-vintage-active="true"] .vintage-scope .bg-zinc-950,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-900,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-900\/30,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-900\/40,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-900\/50,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-900\/60 {
+  background-color: #fbf6ea !important;
+  box-shadow: inset 0 0 14px rgba(139, 94, 42, 0.05);
+}
+[data-vintage-active="true"] .vintage-scope .bg-zinc-800,
+[data-vintage-active="true"] .vintage-scope .bg-zinc-800\/80 {
+  background-color: #e3d3b1 !important;
+  color: #1e4239 !important;
+}
+[data-vintage-active="true"] .vintage-scope .border-zinc-800,
+[data-vintage-active="true"] .vintage-scope .border-zinc-800\/80,
+[data-vintage-active="true"] .vintage-scope .border-zinc-700,
+[data-vintage-active="true"] .vintage-scope .border-zinc-900 {
+  border-color: rgba(30, 66, 57, 0.45) !important;
+}
+[data-vintage-active="true"] .vintage-scope .hover\:border-zinc-700:hover,
+[data-vintage-active="true"] .vintage-scope .hover\:border-zinc-500:hover {
+  border-color: #1e4239 !important;
+}
+[data-vintage-active="true"] .vintage-scope .bg-amber-500\/15 {
+  background-color: #d1574e !important;
+  color: #fff8eb !important;
+}
+[data-vintage-active="true"] .vintage-scope .text-amber-400 {
+  color: #fff8eb !important;
+}
+[data-vintage-active="true"] .vintage-scope .ring-amber-500\/30 {
+  --tw-ring-color: rgba(154, 52, 46, 0.45) !important;
+}
+[data-vintage-active="true"] .vintage-scope input,
+[data-vintage-active="true"] .vintage-scope select,
+[data-vintage-active="true"] .vintage-scope textarea {
+  background-color: #faf2df !important;
+  color: #1e4239 !important;
+  border-color: rgba(30, 66, 57, 0.45) !important;
+}
+[data-vintage-active="true"] .vintage-scope input::placeholder {
+  color: #798778 !important;
+}
+
+/* Vintage printed manual styling for tutorial prose */
+[data-vintage-active="true"] .tutorial-prose {
+  color: #243f37;
+}
+[data-vintage-active="true"] .tutorial-prose .ch,
+[data-vintage-active="true"] .tutorial-prose section {
+  background: #fbf6ea;
+  border: 1.5px solid rgba(30, 66, 57, 0.5);
+  box-shadow: inset 0 0 16px rgba(139, 94, 42, 0.05);
+}
+[data-vintage-active="true"] .tutorial-prose .ch-num,
+[data-vintage-active="true"] .tutorial-prose .kicker {
+  color: #c94a41;
+}
+[data-vintage-active="true"] .tutorial-prose h2,
+[data-vintage-active="true"] .tutorial-prose h3,
+[data-vintage-active="true"] .tutorial-prose strong {
+  color: #1e4239;
+}
+[data-vintage-active="true"] .tutorial-prose h4 {
+  color: #395b51;
+}
+[data-vintage-active="true"] .tutorial-prose .lede {
+  color: #2c4a41;
+}
+[data-vintage-active="true"] .tutorial-prose a {
+  color: #c94a41;
+}
+[data-vintage-active="true"] .tutorial-prose .en,
+[data-vintage-active="true"] .tutorial-prose code {
+  background: #e5d5b3;
+  color: #9a342e;
+  border-color: rgba(30, 66, 57, 0.25);
+}
+[data-vintage-active="true"] .tutorial-prose .cb {
+  background: #162d27;
+  border-color: #1e4239;
+}
+[data-vintage-active="true"] .tutorial-prose .cb-head {
+  background: #1e3b33;
+  border-bottom-color: #2b5247;
+  color: #d7cbb2;
+}
+[data-vintage-active="true"] .tutorial-prose pre {
+  color: #f3ead3;
+}
+[data-vintage-active="true"] .tutorial-prose th {
+  background: #e3d3b1;
+  color: #1e4239;
+}
+[data-vintage-active="true"] .tutorial-prose th,
+[data-vintage-active="true"] .tutorial-prose td {
+  border-color: rgba(30, 66, 57, 0.35);
+}
+[data-vintage-active="true"] .tutorial-prose .callout,
+[data-vintage-active="true"] .tutorial-prose .tip,
+[data-vintage-active="true"] .tutorial-prose .note,
+[data-vintage-active="true"] .tutorial-prose .box,
+[data-vintage-active="true"] .tutorial-prose blockquote {
+  background: #efe1c4;
+  border-left-color: #1e4239;
+}
+[data-vintage-active="true"] .tutorial-prose .warn {
+  background: #f3dfc1;
+  border-left-color: #d1574e;
+}
+[data-vintage-active="true"] .tutorial-prose details,
+[data-vintage-active="true"] .tutorial-prose .flow .step {
+  background: #efe1c4;
+  border-color: rgba(30, 66, 57, 0.4);
+}
+[data-vintage-active="true"] .tutorial-prose summary,
+[data-vintage-active="true"] .tutorial-prose .flow .step b {
+  color: #c94a41;
+}
+
+/* Matrix / Dark Geek mode styling */
+.geek-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(16, 185, 129, 0.03) 0px,
+    rgba(16, 185, 129, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.geek-terminal-card {
+  background: linear-gradient(180deg, rgba(4, 15, 10, 0.92) 0%, rgba(3, 9, 6, 0.88) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  box-shadow:
+    0 0 32px rgba(16, 185, 129, 0.08),
+    inset 0 0 28px rgba(16, 185, 129, 0.05);
+}
+
+.geek-glow-text {
+  text-shadow: 0 0 14px rgba(52, 211, 153, 0.45);
+}
+
+@keyframes geek-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.geek-cursor {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1em;
+  margin-left: 0.2rem;
+  vertical-align: -0.12em;
+  background-color: #34d399;
+  animation: geek-blink 1.05s steps(1) infinite;
+}
+
+[data-geek-active="true"] .geek-scope .border-zinc-800\/80,
+[data-geek-active="true"] .geek-scope .border-zinc-800 {
+  border-color: rgba(16, 185, 129, 0.22);
+}
+
+[data-geek-active="true"] .geek-scope .hover\:border-zinc-700:hover {
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+/* Vintage double-rule section headers and crimson postmark stamp */
+
+[data-vintage-active="true"] .vintage-scope .vintage-section-header {
+  border-top: 2px solid rgba(30, 66, 57, 0.65);
+  border-bottom: 1px solid rgba(30, 66, 57, 0.3);
+  padding: 0.45rem 0;
+}
+
+[data-vintage-active="true"] .vintage-scope .bg-amber-500\/15 {
+  background-color: rgba(209, 87, 78, 0.08) !important;
+  color: #c94a41 !important;
+  border: 1.5px solid #c94a41 !important;
+  box-shadow: inset 0 0 0 1px rgba(209, 87, 78, 0.22) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  font-family: var(--font-vintage-serif), "Noto Serif SC", "Songti SC", Georgia, serif;
+  letter-spacing: 0.06em;
+  transform: rotate(-3deg);
+}
