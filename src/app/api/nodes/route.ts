@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/auth";
 import { isRegistrySyncDue, syncComfyRegistryNodes } from "@/lib/comfy-registry";
 import { getDb, mapNodeRow, PINNED_ORDER_SQL } from "@/lib/db";
-import { fetchGithubNodeMeta } from "@/lib/github-skill";
+import { fetchGithubNodeMeta, normalizeRepoKey } from "@/lib/github-skill";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -58,6 +58,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "GitHub 仓库链接不能为空" }, { status: 400 });
   }
 
+  const db = await getDb();
+  const targetKey = normalizeRepoKey(repo_url);
+  const existingRows = await db
+    .prepare("SELECT id, name, repo_url FROM nodes")
+    .all<{ id: string; name: string; repo_url: string }>();
+  const duplicate = existingRows.results.find((r) => normalizeRepoKey(r.repo_url) === targetKey);
+  if (duplicate) {
+    return NextResponse.json(
+      { error: `该仓库已存在（${duplicate.name}），无需重复添加` },
+      { status: 409 }
+    );
+  }
+
   const inputName = String(body.name || "").trim();
   const inputDesc = String(body.description || "").trim();
   const inputCmd = String(body.install_cmd || "").trim();
@@ -81,7 +94,6 @@ export async function POST(req: NextRequest) {
 
   const id = `node-${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date().toISOString();
-  const db = await getDb();
 
   await db
     .prepare(

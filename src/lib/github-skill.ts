@@ -41,6 +41,15 @@ export function parseGithubUrl(rawUrl: string): ParsedGithubUrl | null {
   return { owner, repo };
 }
 
+export function normalizeRepoKey(rawUrl: string): string {
+  const parsed = parseGithubUrl(rawUrl);
+  if (parsed) {
+    const base = `${parsed.owner}/${parsed.repo}`;
+    return (parsed.subpath ? `${base}/${parsed.subpath}` : base).toLowerCase();
+  }
+  return rawUrl.trim().replace(/\/+$/, "").replace(/\.git$/i, "").toLowerCase();
+}
+
 export function parseSkillFrontmatter(md: string): {
   name?: string;
   description?: string;

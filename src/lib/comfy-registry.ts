@@ -1,3 +1,5 @@
+import { normalizeRepoKey } from "@/lib/github-skill";
+
 export const COMFY_REGISTRY_PUBLISHER =
   process.env.COMFY_REGISTRY_PUBLISHER || "demon820308";
 
@@ -75,6 +77,13 @@ export async function syncComfyRegistryNodes(
   const now = new Date().toISOString();
   let inserted = 0;
 
+  const existingRows = await db
+    .prepare("SELECT repo_url FROM nodes")
+    .all<{ repo_url: string }>();
+  const existingRepoKeys = new Set(
+    existingRows.results.map((r) => normalizeRepoKey(r.repo_url))
+  );
+
   // INSERT OR IGNORE preserves any manual customizations the admin made to existing nodes
   for (const n of active) {
     const id = String(n.id).trim();
@@ -82,6 +91,10 @@ export async function syncComfyRegistryNodes(
     const description = String(n.description || "暂无简介").trim();
     const registryUrl = `https://registry.comfy.org/publishers/${publisher}/nodes/${id}`;
     const repoUrl = String(n.repository || registryUrl).trim();
+    const repoKey = normalizeRepoKey(repoUrl);
+    if (existingRepoKeys.has(repoKey)) {
+      continue;
+    }
     const installCmd = `comfy node registry-install ${id}`;
     const version = String(n.latest_version?.version || "latest").trim();
     const tags = Array.isArray(n.tags) && n.tags.length > 0
@@ -113,6 +126,7 @@ export async function syncComfyRegistryNodes(
 
     if ((res.meta.changes ?? 0) > 0) {
       inserted += 1;
+      existingRepoKeys.add(repoKey);
     }
   }
 
